@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="./reader.css?v=daily-stations-20261210">
 <script defer src="./themes.js"></script>
 <script defer src="./reader.js?v=daily-stations-20261210"></script>
-<script defer src="./app.js?v=daily-stations-20261210"></script>
+<script defer src="./app.js?v=wahy-20261210"></script>
 </head>
 <body>
 <div class="shell">
@@ -55,7 +55,15 @@
   <div class="dialog-head"><h2 id="openPageTitle">فتح الصفحة</h2><button class="ghost-button" type="button" data-action="closePageChoice" aria-label="إغلاق">✕</button></div>
   <div class="stack" style="margin-top:16px">
     <a id="pageWebsite" class="button button-primary" target="_blank" rel="noopener noreferrer">فتح الموقع المحدد سابقًا (Quran.com) ↗</a>
-    <button class="button button-outline" type="button" data-action="externalOptions">فتح تطبيق من الجهاز</button>
+    <button class="button button-outline" type="button" data-action="wahyOptions">فتح تطبيق وحي (Wahy)</button>
+    <div id="wahyOptions" hidden>
+      <p class="hint">افتح وحي من المتجر بالضغط على «فتح» إذا كان مثبتًا. لم يتم التحقق من رابط مباشر إلى رقم الصفحة داخل التطبيق؛ انتقل إليها من فهرس وحي.</p>
+      <label for="wahyPage" class="field-label">رقم الصفحة المطلوبة</label>
+      <div class="daily-controls"><input id="wahyPage" dir="ltr" inputmode="numeric" readonly><button class="button button-outline" type="button" data-action="copyWahyPage">نسخ الرقم</button></div>
+      <a id="wahyStore" class="button button-primary button-block" style="margin-top:10px" href="https://play.google.com/store/apps/details?id=com.logicdev.quran_reader" target="_blank" rel="noopener noreferrer">فتح وحي عبر Google Play ↗</a>
+      <p class="hint" style="margin-top:8px">إذا كان وحي مثبتًا، اختر «فتح» في المتجر، ثم انتقل إلى الصفحة المذكورة. على iPhone يُعرض رابط App Store.</p>
+    </div>
+    <button class="button button-outline" type="button" data-action="externalOptions">فتح تطبيق آخر من الجهاز</button>
     <div id="externalOptions" hidden>
       <p class="hint">الصفحة المطلوبة: <strong id="externalPageNumber"></strong>. يسمح المتصفح باختيار التطبيقات التي تستقبل الرابط من قائمة المشاركة، ولا يمكنه عرض كل التطبيقات المثبتة أو فرض رقم الصفحة عليها.</p>
       <button class="button button-outline button-block" type="button" data-action="sharePage">اختيار تطبيق من قائمة المشاركة</button>
