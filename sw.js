@@ -1,6 +1,6 @@
 "use strict";
-const CACHE="quran-stations-cache-v7";
-const ASSETS=["./","./index.html","./style.css","./app.js","./themes.js","./reader.js","./reader.css","./manifest.webmanifest","./icon.svg"];
+const CACHE="quran-stations-cache-v8-daily";
+const ASSETS=["./","./index.html","./style.css","./app.js","./themes.js","./reader.js","./reader.css","./manifest.webmanifest","./icon.svg","./app.js?v=daily-stations-20261210","./style.css?v=daily-stations-20261210","./reader.js?v=daily-stations-20261210","./reader.css?v=daily-stations-20261210"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));
 });

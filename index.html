@@ -9,11 +9,11 @@
 <title>المحطات القرآنية | رحلة الحفظ</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./reader.css?v=correct-book-direction-20261030">
+<link rel="stylesheet" href="./style.css?v=daily-stations-20261210">
+<link rel="stylesheet" href="./reader.css?v=daily-stations-20261210">
 <script defer src="./themes.js"></script>
-<script defer src="./reader.js?v=correct-book-direction-20261030"></script>
-<script defer src="./app.js"></script>
+<script defer src="./reader.js?v=daily-stations-20261210"></script>
+<script defer src="./app.js?v=daily-stations-20261210"></script>
 </head>
 <body>
 <div class="shell">
@@ -30,6 +30,7 @@
 </div>
 <nav class="bottom-nav" aria-label="أقسام التطبيق">
   <button class="nav-button" data-view="home" type="button"><span class="nav-symbol">⌂</span><span>الرئيسية</span></button>
+  <button class="nav-button" data-view="daily" type="button"><span class="nav-symbol">☷</span><span>جدول اليوم</span></button>
   <button class="nav-button" data-view="mushaf" type="button"><span class="nav-symbol">۞</span><span>المصحف</span></button>
   <button class="nav-button" data-view="stations" type="button"><span class="nav-symbol">▦</span><span>المحطات</span></button>
   <button class="nav-button" data-view="reviews" type="button"><span class="nav-symbol">◷</span><span>المراجعات</span></button>
@@ -49,6 +50,21 @@
   <textarea id="stationQuestion" name="stationQuestion" maxlength="350" rows="3" placeholder="سؤال قصير يساعد على استحضار المعاني"></textarea>
   <div class="dialog-buttons"><button type="button" class="button button-quiet" data-action="restoreDefault">استعادة الاسم المقترح</button><button class="button button-primary" type="submit">حفظ التعديل</button></div>
  </form>
+</dialog>
+<dialog id="openPageDialog" class="dialog">
+  <div class="dialog-head"><h2 id="openPageTitle">فتح الصفحة</h2><button class="ghost-button" type="button" data-action="closePageChoice" aria-label="إغلاق">✕</button></div>
+  <div class="stack" style="margin-top:16px">
+    <a id="pageWebsite" class="button button-primary" target="_blank" rel="noopener noreferrer">فتح الموقع المحدد سابقًا (Quran.com) ↗</a>
+    <button class="button button-outline" type="button" data-action="externalOptions">فتح تطبيق من الجهاز</button>
+    <div id="externalOptions" hidden>
+      <p class="hint">الصفحة المطلوبة: <strong id="externalPageNumber"></strong>. يسمح المتصفح باختيار التطبيقات التي تستقبل الرابط من قائمة المشاركة، ولا يمكنه عرض كل التطبيقات المثبتة أو فرض رقم الصفحة عليها.</p>
+      <button class="button button-outline button-block" type="button" data-action="sharePage">اختيار تطبيق من قائمة المشاركة</button>
+      <label class="field-label" for="externalTemplate">رابط التطبيق المتوافق (اختياري)</label>
+      <input id="externalTemplate" type="text" dir="ltr" autocomplete="off" placeholder="app://page/{page}">
+      <p class="hint">أدخل رابطًا يدعمه تطبيق المصحف واستبدل رقم الصفحة بـ {page}. يُحفظ الرابط على الجهاز ويُستخدم لفتح الصفحة المطلوبة إذا كان التطبيق يدعم ذلك.</p>
+      <div class="button-row"><button class="button button-primary" type="button" data-action="launchExternal">فتح في التطبيق</button><button class="button button-quiet" type="button" data-action="saveExternal">حفظ الرابط</button></div>
+    </div>
+  </div>
 </dialog>
 <div id="toast" class="toast" aria-live="polite" role="status"></div>
 </body>
