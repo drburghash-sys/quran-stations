@@ -187,9 +187,11 @@ window.QuranStationsReader = (() => {
     return '<span class="'+cls+(isWord?' reader-clickable':'')+'" data-word-id="'+id+'" data-verse="'+esc(w.verse_key||"")+'" data-text="'+esc(w.text||"")+'"'+(state.marks[id]?' data-mark="'+state.marks[id]+'"':'')+' style="font-family:'+font+'">'+esc(w.char||"")+'</span>';
   }
   function sheetMarkup(p,d){
+    const id=Math.min(87,Math.ceil(p/7)),start=(p-1)%7===0,end=p%7===0||p===604;
+    const boundary=start?"بداية المحطة "+arabic(id):end?"نهاية المحطة "+arabic(id):"";
     return '<article class="reader-sheet" data-page="'+p+'"><div class="reader-page-label">'+(d.surahs||[]).map(s=>esc(s.name_arabic||"")).join(" · ")+'</div>'+
       '<div class="reader-lines">'+d.lines.map((l,li)=>'<div class="reader-line"><div class="reader-line-inner">'+l.words.map((w,wi)=>wordMarkup(w,p,li,wi)).join("")+'</div></div>').join("")+'</div>'+
-      '<div class="reader-page-footer">'+arabic(p)+'</div></article>';
+      '<div class="reader-page-footer">'+(boundary?'<span class="station-boundary '+(start?'station-start':'station-end')+'">'+(start?'▶ ':'■ ')+boundary+' · </span>':'')+arabic(p)+'</div></article>';
   }
   async function mount(){
     const book=$("#readerBook");if(!book)return;
