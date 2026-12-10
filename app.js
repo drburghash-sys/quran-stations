@@ -28,7 +28,7 @@
     const [surah,ayah] = anchorOf(id).split(":").map(Number);
     return (SURAH_NAMES[surah-1] || "السورة "+arabicNum(surah)) + "، الآية " + arabicNum(ayah);
   };
-  const defaultData = () => ({version:1,startOn:"",calendarTime:"17:00",theme:"light",custom:{},entries:{}});
+  const defaultData = () => ({version:1,startOn:"",calendarTime:"17:00",theme:"light",custom:{},entries:{},dailyPlans:{},externalTemplate:""});
   function cleanData(input) {
     if (!input || typeof input !== "object" || !Array.isArray(NAMES) || NAMES.length !== TOTAL_STATIONS) throw Error("تعذر التحقق من البيانات");
     const obj = defaultData();
@@ -49,8 +49,13 @@
         obj.entries[i] = {read: e.read===true,status:status,masteredAt:status===3 && validISO(e.masteredAt)?e.masteredAt:"",reviews:status===3?reviews:[],note:typeof e.note==="string"?e.note.slice(0,3000):""};
       }
     }
+    obj.externalTemplate = safeTemplate(input.externalTemplate);
+    if(input.dailyPlans && typeof input.dailyPlans==="object") for(const [day,plan] of Object.entries(input.dailyPlans)) if(validISO(day)&&plan&&typeof plan==="object") obj.dailyPlans[day]=cleanPlan(plan);
     return obj;
   }
+  function validId(v){const n=Number(v);return Number.isInteger(n)&&n>=1&&n<=TOTAL_STATIONS?n:0;}
+  function cleanPlan(p){const ids=v=>Array.isArray(v)?[...new Set(v.map(validId).filter(Boolean))]:[];return {review:ids(p.review),mastery:ids(p.mastery),yesterday:validId(p.yesterday),today:validId(p.today)};}
+  function safeTemplate(v){if(typeof v!=="string")return "";v=v.trim().slice(0,500);if(!v.includes("{page}")||!/^([a-z][a-z0-9+.-]*):\/\//i.test(v)||/^(javascript|data|file|blob|intent|about|chrome|content):/i.test(v)||/[\s<>"]/.test(v))return "";return v;}
   let data;
   try {data = cleanData(JSON.parse(localStorage.getItem(KEY) || "null") || defaultData());} catch(e) {data = defaultData();}
   let searchTerm = "", listFilter = "all", editingId = 1, toastTimer = null;
@@ -93,7 +98,7 @@
       const id=Number(hash.split("/")[1]);
       if(Number.isInteger(id)&&id>=1&&id<=TOTAL_STATIONS)return {view:"station",id};
     }
-    return {view:["home","stations","reviews","settings","mushaf"].includes(hash)?hash:"home",id:null};
+    return {view:["home","daily","stations","reviews","settings","mushaf"].includes(hash)?hash:"home",id:null};
   }
   function go(view,id) {const h=view==="station"?"station/"+id:view;if(location.hash==="#"+h)render();else location.hash=h;window.scrollTo(0,0);}
   function heroContent() {
@@ -112,12 +117,39 @@
     if(data.startOn && d>=1 && d<=87) scheduled = '<div class="list-row"><div><span class="label">ورد اليوم وفق التقويم</span><strong>'+arabicNum(d)+' · '+esc(nameOf(d))+'</strong><span class="small subtle">'+rangeLabel(d)+'</span></div>'+button("افتح","jump:"+d,"button-outline")+'</div>';
     else if(data.startOn && d>=88 && d<=90) scheduled = '<div class="list-row"><div><span class="label">ورد اليوم وفق التقويم</span><strong>مراجعة اليوم '+arabicNum(d-87)+' من ٣</strong><span class="small subtle">'+(d===88?"محطات ١–٢٩":d===89?"محطات ٣٠–٥٨":"محطات ٥٩–٨٧")+'</span></div>'+button("المراجعات","openReviews","button-outline")+'</div>';
     return '<div class="stack">'+heroContent()+
+     '<section class="card flat"><div class="title-row"><h2 class="section-title">جدول اليوم</h2><button class="button button-primary" type="button" data-view="daily">فتح الجدول</button></div><p class="hint">المراجعة والإتقان ومحطتا الأمس واليوم في مكان واحد.</p></section>'+
      '<section><div class="title-row"><h2 class="section-title">حصيلة الحفظ</h2><span class="chip">'+arabicNum(done)+' من ٨٧ محطة متقنة</span></div><div class="grid-3">'+stat(readPages(),"صفحة قرأتها")+stat(memorizedPages(),"صفحة سجلت حفظها")+stat(masteredPages(),"صفحة أتقنتها")+'</div></section>'+
      '<section class="grid-2"><div class="card"><h2 class="section-title">التقدم الحقيقي</h2>'+progressLine("الإتقان",masteredPages(),TOTAL_PAGES)+progressLine("الحفظ الأولي",memorizedPages(),TOTAL_PAGES,"gold")+'<p class="hint" style="margin:17px 0 0">الإتقان لا يُحتسب بمجرد فتح المصحف أو قراءة الصفحات.</p>'+dateNote+'</div>'+
      '<div class="card"><div class="title-row"><h2 class="section-title">المحطة التالية</h2><span class="day-badge">رقم '+arabicNum(current)+'</span></div><div class="station-big"><div><h2>'+esc(nameOf(current))+'</h2><span class="subtle">'+rangeLabel(current)+' · '+arabicNum(pageCount(current))+' صفحات</span></div><div class="station-number">'+arabicNum(current)+'</div></div><div class="eyebrow-row">'+statusChip(entry(current).status)+'<span class="chip gold">سؤال تدبر اختياري</span></div>'+button("فتح المحطة والتسميع","jump:"+current,"button button-primary".replace("button ",""))+'</div></section>'+
      '<section class="grid-2"><div class="card"><div class="title-row"><h2 class="section-title">البرنامج الزمني</h2>'+button("عرض جميع المحطات","openStations","button-outline")+'</div><div class="list-row"><div><span class="label">أيام المحطات</span><strong>١–٨٧</strong></div><span class="chip">٧ صفحات غالبًا</span></div><div class="list-row"><div><span class="label">أيام المراجعة</span><strong>٨٨–٩٠</strong></div><span class="chip gold">٣ أيام</span></div>'+scheduled+'</div>'+
      '<div class="card"><div class="title-row"><h2 class="section-title">المراجعات المستحقة</h2><span class="chip '+(due.length?'gold':'')+'">'+arabicNum(due.length)+' محطة</span></div>'+(due.length?due.slice(0,3).map(r=>'<div class="list-row"><div><strong>'+esc(nameOf(r.id))+'</strong><span class="small subtle">'+rangeLabel(r.id)+' · الاستحقاق '+dateLabel(r.due)+'</span></div>'+button("راجع","jump:"+r.id,"button-outline")+'</div>').join(""):'<p class="subtle small">لا توجد مراجعات مستحقة اليوم. تبدأ المراجعات بعد تسجيل إتقان أول محطة.</p>')+button("فتح جدول المراجعة","openReviews","button-quiet")+'</div></section>'+
      '<div class="tip"><strong>قاعدة عملية:</strong> إذا تعثر الحفظ، أعطِ التسميع والإتقان أولوية على السباق مع الأيام التسعين. هذه خطة مرنة وليست معيارًا إلزاميًا.</div></div>';
+  }
+  function planForToday(){
+    const today=isoToday(), d=dayNumber(), prior=data.dailyPlans[addDays(today,-1)];
+    if(data.dailyPlans[today])return cleanPlan(data.dailyPlans[today]);
+    const current=d>=1&&d<=87?d:masteredStations()<TOTAL_STATIONS?pendingStation():0;
+    return {review:dueStations().slice(0,2).map(r=>r.id),mastery:Array.from({length:TOTAL_STATIONS},(_,i)=>i+1).filter(i=>entry(i).status===1||entry(i).status===2).slice(0,2),yesterday:prior?prior.today:d>=2&&d<=88?d-1:0,today:current};
+  }
+  function planOptions(selected,excluded=[]){return '<option value="0">اختر محطة</option>'+Array.from({length:TOTAL_STATIONS},(_,i)=>i+1).filter(i=>!excluded.includes(i)).map(i=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+arabicNum(i)+' · '+esc(nameOf(i))+' · '+rangeLabel(i)+'</option>').join("");}
+  function planRow(id,kind,removable){return '<div class="list-row"><button type="button" class="daily-station" data-action="jump:'+id+'"><strong>المحطة '+arabicNum(id)+' · '+esc(nameOf(id))+'</strong><span class="small subtle">'+rangeLabel(id)+' · '+esc(statusLabel(entry(id).status))+'</span></button><div class="button-row">'+button("فتح","jump:"+id,"button-outline")+(removable?button("حذف","dailyRemove:"+kind+":"+id,"button-quiet"):"")+'</div></div>';}
+  function dailyGroup(kind,label,hint,plan,multi){
+    const selected=multi?plan[kind]:plan[kind]?[plan[kind]]:[];
+    return '<section class="card"><div class="title-row"><h2 class="section-title">'+label+'</h2><span class="chip">'+arabicNum(selected.length)+' محطة</span></div><p class="hint">'+hint+'</p>'+(selected.length?selected.map(id=>planRow(id,kind,multi)).join(""):'<p class="small subtle">لم تُحدد محطة.</p>')+'<label class="field-label" for="daily-'+kind+'">'+(multi?"إضافة محطة":"اختيار المحطة أو تغييرها")+'</label><div class="daily-controls"><select id="daily-'+kind+'" aria-label="'+label+'">'+planOptions(multi?0:plan[kind],multi?selected:[])+'</select>'+button(multi?"إضافة":"حفظ","dailyAdd:"+kind,"button-primary")+'</div></section>';
+  }
+  function daily(){
+    const plan=planForToday();
+    return '<div class="page-heading"><p class="kicker">'+dateLabel(isoToday())+'</p><h1>جدول اليوم</h1><p>اختر وردك اليومي. اضغط اسم أي محطة لفتح تفاصيلها مباشرة. الاختيار لا يغيّر سجل الحفظ أو الإتقان.</p></div><div class="grid-2 daily-grid">'+dailyGroup("review","المراجعة","اقتراح من المراجعات المستحقة؛ يمكنك إضافة محطة أو محطتين أو أكثر.",plan,true)+dailyGroup("mastery","الإتقان","محطات حفظتها أو سمّعتها وتحتاج إلى تثبيت؛ اختر ما يناسبك.",plan,true)+dailyGroup("yesterday","محطة الأمس","من جدول الأمس المحفوظ أو اليوم السابق في الخطة؛ يمكنك تغييرها.",plan,false)+dailyGroup("today","محطة اليوم","المحطة المجدولة للحفظ الجديد؛ يمكنك تغييرها.",plan,false)+'</div><div class="button-row" style="margin-top:18px">'+button("حفظ جدول اليوم","dailySave","button-primary")+button("استعادة اقتراحات اليوم","dailyReset","button-outline")+'</div><p class="hint" style="margin-top:12px">يحفظ الجدول حسب تاريخ الجهاز، وتبقى سجلات المحطات مستقلة. لا تُعد المحطة منجزة بمجرد فتحها.</p>';
+  }
+  function openPageChoice(page){
+    const dialog=$("#openPageDialog"),url="https://quran.com/ar/page/"+page;
+    $("#openPageTitle").textContent="فتح الصفحة "+arabicNum(page);
+    $("#pageWebsite").href=url;
+    $("#externalPageNumber").textContent=arabicNum(page);
+    $("#externalTemplate").value=data.externalTemplate;
+    dialog.dataset.page=String(page);
+    $("#externalOptions").hidden=true;
+    dialog.showModal();
   }
   function stationCard(id) {
     const e=entry(id);
@@ -154,7 +186,7 @@
     const steps=[["0","لم أبدأ"],["1","حفظت"],["2","سمّعت"],["3","أتقنت"]].map((it)=>'<button type="button" data-action="status:'+id+':'+it[0]+'" aria-pressed="'+(e.status===Number(it[0])?"true":"false")+'" class="step '+(e.status===Number(it[0])?"active":"")+'">'+it[1]+'</button>').join("");
     const revHTML=e.status===3?'<div class="list-row"><div><strong>المراجعة القادمة: '+dateLabel(rev.due)+'</strong><span class="small subtle">'+rev.next+' · أُنجز '+arabicNum(rev.count)+' مراجعات</span></div>'+button("تمت المراجعة","review:"+id,"button-primary")+'</div>':'<p class="small subtle">سيتفعل جدول مراجعة بعد يوم ثم أسبوع ثم شهر عندما تسجل «أتقنت».</p>';
     return '<div class="page-heading"><div class="button-row">'+button("← فهرس المحطات","openStations","button-outline")+'<span class="chip">المحطة '+arabicNum(id)+' / ٨٧</span></div></div>'+
-      '<div class="grid-2"><div class="stack"><div class="card"><div class="detail-head"><div><div class="kicker">المحطة '+arabicNum(id)+' · اليوم '+arabicNum(id)+' من الخطة</div><h2>'+esc(nameOf(id))+'</h2><span class="subtle">'+rangeLabel(id)+' · '+arabicNum(pageCount(id))+' '+(pageCount(id)===2?"صفحتان":"صفحات")+'</span></div><div class="station-number">'+arabicNum(id)+'</div></div><div class="button-row" style="margin-top:18px">'+button("فتح صفحات المحطة","readStation:"+id,"button-primary")+button("تعديل الاسم وسبب التسمية","edit:"+id,"button-quiet")+'<a class="button button-outline" href="'+external+'" target="_blank" rel="noopener noreferrer">فتح أول صفحة ↗</a><a class="button button-outline" href="'+endExternal+'" target="_blank" rel="noopener noreferrer">آخر صفحة ↗</a></div><p class="hint" style="margin:13px 0 0">فتح المصحف عبر Quran.com يحتاج إلى اتصال بالإنترنت. سجلات الحفظ تعمل محليًا دون إنترنت.</p></div>'+
+      '<div class="grid-2"><div class="stack"><div class="card"><div class="detail-head"><div><div class="kicker">المحطة '+arabicNum(id)+' · اليوم '+arabicNum(id)+' من الخطة</div><h2>'+esc(nameOf(id))+'</h2><span class="subtle">'+rangeLabel(id)+' · '+arabicNum(pageCount(id))+' '+(pageCount(id)===2?"صفحتان":"صفحات")+'</span></div><div class="station-number">'+arabicNum(id)+'</div></div><div class="button-row" style="margin-top:18px">'+button("فتح صفحات المحطة","readStation:"+id,"button-primary")+button("تعديل الاسم وسبب التسمية","edit:"+id,"button-quiet")+'<button class="button button-outline" type="button" data-action="pageChoice:'+pageStart(id)+'">▶ فتح أول صفحة '+arabicNum(pageStart(id))+'</button><button class="button button-outline" type="button" data-action="pageChoice:'+pageEnd(id)+'">■ فتح آخر صفحة '+arabicNum(pageEnd(id))+'</button></div><p class="hint" style="margin:13px 0 0">▶ بداية المحطة · ■ نهاية المحطة. اختر موقع المصحف أو تطبيقًا خارجيًا متوافقًا. القارئ المدمج متاح أيضًا.</p></div>'+
       '<div class="card"><h2 class="section-title">تقييم المحطة</h2><label class="check-row"><input type="checkbox" data-read="'+id+'" '+(e.read?"checked":"")+'> قرأت صفحات المحطة</label><div class="divider"></div><div class="label" style="margin-bottom:10px">مرحلة الحفظ والتسميع والإتقان</div><div class="step-grid">'+steps+'</div><p class="hint" style="margin:13px 0 0">اختر المرحلة التي أنجزتها فعليًا؛ يمكن تعديلها لاحقًا دون فقد ملاحظاتك.</p></div></div>'+
       '<div class="stack"><div class="card"><h2 class="section-title">مفتاح التذكر والتدبر</h2>'+
       '<div class="detail-text question"><div class="label">سؤال تدبر يساعد على الحفظ</div><p>'+esc(questionOf(id) || "سؤال التدبر معطّل لهذه المحطة. يمكنك إضافته من زر تخصيص المحطة.")+'</p>'+
@@ -187,7 +219,7 @@
   function render(){
     const r=route();
     document.documentElement.classList.toggle("reader-active",r.view==="mushaf");
-    app.innerHTML=r.view==="home"?home():r.view==="stations"?stations():r.view==="station"?station(r.id):r.view==="reviews"?reviews():r.view==="mushaf"?window.QuranStationsReader.view():settings();
+    app.innerHTML=r.view==="home"?home():r.view==="daily"?daily():r.view==="stations"?stations():r.view==="station"?station(r.id):r.view==="reviews"?reviews():r.view==="mushaf"?window.QuranStationsReader.view():settings();
     if(r.view==="mushaf")window.QuranStationsReader.mount();
     document.documentElement.dataset.theme=data.theme;
     const themeButton=$("#themeButton");themeButton.textContent=data.theme==="dark"?"☼":"☾";
@@ -253,6 +285,34 @@
     if(action==="theme"){data.theme=data.theme==="dark"?"light":"dark";save();render();return;}
     if(action==="start"){if(data.startOn&&!confirm("هل تريد إعادة بداية الخطة إلى اليوم؟"))return;data.startOn=isoToday();save();render();notify("بدأت الخطة من اليوم.");return;}
     if(action==="openStations"){go("stations");return;}
+    if(action==="dailySave"){data.dailyPlans[isoToday()]=planForToday();save();render();notify("تم حفظ جدول اليوم.");return;}
+    if(action==="dailyReset"){if(!confirm("استعادة الاقتراحات لهذا اليوم فقط؟"))return;delete data.dailyPlans[isoToday()];save();render();return;}
+    if(action.startsWith("dailyAdd:")||action.startsWith("dailyRemove:")){
+      const [op,kind,raw]=action.split(":");if(!["review","mastery","yesterday","today"].includes(kind))return;
+      const plan=planForToday(), multi=kind==="review"||kind==="mastery";
+      if(op==="dailyRemove"){if(!multi)return;plan[kind]=plan[kind].filter(i=>i!==Number(raw));}
+      else{const id=validId($("#daily-"+kind).value);if(multi){if(!id)return notify("اختر محطة أولًا.");plan[kind]=[...new Set([...plan[kind],id])];}else plan[kind]=id;}
+      data.dailyPlans[isoToday()]=plan;save();render();return;
+    }
+    if(action.startsWith("pageChoice:")){openPageChoice(Number(action.split(":")[1]));return;}
+    if(action==="externalOptions"){$("#externalOptions").hidden=false;return;}
+    if(action==="closePageChoice"){$("#openPageDialog").close();return;}
+    if(action==="saveExternal"){
+      const raw=$("#externalTemplate").value.trim(), template=safeTemplate(raw);
+      if(raw&&!template)return notify("أدخل رابط تطبيق صحيحًا يحتوي على {page}.");
+      data.externalTemplate=template;save();notify("تم حفظ رابط التطبيق.");return;
+    }
+    if(action==="launchExternal"){
+      const dialog=$("#openPageDialog"),page=Number(dialog.dataset.page),raw=$("#externalTemplate").value.trim(),template=safeTemplate(raw);
+      if(!template)return notify("أدخل رابط التطبيق المتوافق أولًا.");
+      data.externalTemplate=template;save();dialog.close();location.href=template.replaceAll("{page}",String(page));return;
+    }
+    if(action==="sharePage"){
+      const page=Number($("#openPageDialog").dataset.page),url="https://quran.com/ar/page/"+page;
+      if(navigator.share){navigator.share({title:"المصحف – صفحة "+page,text:"صفحة "+page,url}).catch(e=>{if(e.name!=="AbortError")notify("تعذر فتح قائمة التطبيقات. استخدم الرابط المخصص.");});}
+      else if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>notify("نُسخ رابط الصفحة؛ افتحه في التطبيق المتوافق.")).catch(()=>notify("المتصفح لا يدعم اختيار التطبيقات."));}
+      else notify("المتصفح لا يدعم اختيار التطبيقات؛ استخدم الرابط المخصص.");return;
+    }
     if(action==="openReviews"){go("reviews");return;}
     if(action.startsWith("readStation:")){window.QuranStationsReader.openFromStation(Number(action.split(":")[1]));return;}
     if(action==="print"){window.print();return;}
