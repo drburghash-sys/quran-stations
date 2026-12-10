@@ -149,6 +149,11 @@
     $("#externalTemplate").value=data.externalTemplate;
     dialog.dataset.page=String(page);
     $("#externalOptions").hidden=true;
+    $("#wahyOptions").hidden=true;
+    $("#wahyPage").value=String(page);
+    const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent||"") || (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    $("#wahyStore").href=apple?"https://apps.apple.com/app/noble-quran-reader/id1615454207":"https://play.google.com/store/apps/details?id=com.logicdev.quran_reader";
+    $("#wahyStore").textContent=apple?"فتح وحي عبر App Store ↗":"فتح وحي عبر Google Play ↗";
     dialog.showModal();
   }
   function stationCard(id) {
@@ -295,11 +300,16 @@
       data.dailyPlans[isoToday()]=plan;save();render();return;
     }
     if(action.startsWith("pageChoice:")){openPageChoice(Number(action.split(":")[1]));return;}
-    if(action==="externalOptions"){$("#externalOptions").hidden=false;return;}
+    if(action==="wahyOptions"){$("#wahyOptions").hidden=false;$("#externalOptions").hidden=true;return;}
+    if(action==="copyWahyPage"){
+      const field=$("#wahyPage"),manual=()=>{field.focus();field.select();notify("رقم الصفحة محدد؛ يمكنك نسخه.");};
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>notify("تم نسخ رقم الصفحة.")).catch(manual);else manual();return;
+    }
+    if(action==="externalOptions"){$("#externalOptions").hidden=false;$("#wahyOptions").hidden=true;return;}
     if(action==="closePageChoice"){$("#openPageDialog").close();return;}
     if(action==="saveExternal"){
       const raw=$("#externalTemplate").value.trim(), template=safeTemplate(raw);
-      if(raw&&!template)return notify("أدخل رابط تطبيق صحيحًا يحتوي على {page}.");
+      if(raw&&!template)return notify(/play\.google\.com|apps\.apple\.com/i.test(raw)?"هذا رابط متجر، وليس رابط صفحة. استخدم خيار وحي المخصص.":"أدخل رابط تطبيق صحيحًا يحتوي على {page}.");
       data.externalTemplate=template;save();notify("تم حفظ رابط التطبيق.");return;
     }
     if(action==="launchExternal"){
